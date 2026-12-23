@@ -27,3 +27,30 @@ def test_matlab_backend_discovers_tools_over_stdio() -> None:
         assert "model" in overview.input_schema["properties"]
 
     anyio.run(run)
+
+
+@pytest.mark.parametrize(
+    "session_args",
+    (
+        ["--matlab-session-mode=existing"],
+        ["--matlab-session-mode", "existing"],
+    ),
+)
+def test_matlab_backend_rejects_nonfresh_session(session_args: list[str]) -> None:
+    fixture = Path(__file__).parent / "fixtures" / "mock_matlab_mcp.py"
+    backend = MatlabMcpBackend(sys.executable, [str(fixture), *session_args])
+
+    with pytest.raises(ValueError, match="--matlab-session-mode=new"):
+        anyio.run(backend.list_capabilities)
+
+
+def test_matlab_backend_accepts_explicit_fresh_session() -> None:
+    fixture = Path(__file__).parent / "fixtures" / "mock_matlab_mcp.py"
+    backend = MatlabMcpBackend(
+        sys.executable,
+        [str(fixture), "--matlab-session-mode", "new"],
+    )
+
+    capabilities = anyio.run(backend.list_capabilities)
+
+    assert {item.name for item in capabilities} == {"model_overview", "evaluate_matlab_code"}

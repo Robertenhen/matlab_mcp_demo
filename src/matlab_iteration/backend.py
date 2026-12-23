@@ -124,7 +124,7 @@ class FakeBackend:
         self._record("verify")
         path, lines = self._read_model(workspace, model_file)
         values = dict(line.split("=", 1) for line in lines if "=" in line)
-        passed = values.get("verify", "ok") == "ok"
+        passed = values.get("verification", "ok") == "ok"
         output_dir.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         report = json.dumps(

@@ -74,6 +74,10 @@ def _parser() -> argparse.ArgumentParser:
     status = subparsers.add_parser("status", help="Print persisted product state")
     status.add_argument("--home", default=os.environ.get("MODEL_ITERATION_HOME", ".model-iteration"))
 
+    approve = subparsers.add_parser("approve", help="Approve one proposed change from a local terminal")
+    approve.add_argument("--home", default=os.environ.get("MODEL_ITERATION_HOME", ".model-iteration"))
+    approve.add_argument("--operation-id", required=True)
+
     capabilities = subparsers.add_parser("capabilities", help="List MATLAB MCP tools")
     capabilities.add_argument("--home", default=os.environ.get("MODEL_ITERATION_HOME", ".model-iteration"))
     capabilities.add_argument("--matlab-mcp-server", default=os.environ.get("MATLAB_MCP_SERVER"))
@@ -89,6 +93,10 @@ def main(argv: Sequence[str] | None = None) -> None:
         return
     if args.command == "status":
         print(_dump(ProductService(home, FakeBackend()).get_state()))
+        return
+    if args.command == "approve":
+        change = anyio.run(ProductService(home, FakeBackend()).approve_change, args.operation_id)
+        print(_dump(change))
         return
     if args.command == "capabilities":
         if not args.matlab_mcp_server:

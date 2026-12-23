@@ -79,11 +79,6 @@ def build_server(service: ProductService) -> MCPServer:
         )
 
     @server.tool()
-    async def model_change_approve(operation_id: str) -> ParameterChange:
-        """Record explicit approval for a proposed parameter change."""
-        return await service.approve_change(operation_id)
-
-    @server.tool()
     async def model_change_apply(operation_id: str) -> ChangeApplied:
         """Apply an approved change in a disposable copy and return an immutable candidate revision."""
         return await service.apply_change(operation_id)

@@ -20,6 +20,7 @@ model-iteration-mcp = "matlab_iteration.mcp_server:main"
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
+    "ruff==0.17.8",
 ]
 
 [tool.hatch.build.targets.wheel]

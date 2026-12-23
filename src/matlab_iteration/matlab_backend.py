@@ -13,6 +13,7 @@ from .domain import Capability, CheckRecord
 from .errors import BackendRejected
 
 _PARAMETER_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
+_SESSION_MODE = "--matlab-session-mode"
 
 
 def matlab_string(value: str) -> str:
@@ -27,6 +28,31 @@ def _text_content(result: types.CallToolResult) -> str:
     )
 
 
+def _fresh_session_args(args: Sequence[str]) -> list[str]:
+    cleaned: list[str] = []
+    index = 0
+    while index < len(args):
+        item = args[index]
+        if item == _SESSION_MODE:
+            if index + 1 >= len(args):
+                raise ValueError("--matlab-session-mode requires a value")
+            value = args[index + 1]
+            if value != "new":
+                raise ValueError("The model iteration adapter requires --matlab-session-mode=new")
+            index += 2
+            continue
+        if item.startswith(f"{_SESSION_MODE}="):
+            value = item.split("=", 1)[1]
+            if value != "new":
+                raise ValueError("The model iteration adapter requires --matlab-session-mode=new")
+            index += 1
+            continue
+        cleaned.append(item)
+        index += 1
+    cleaned.append(f"{_SESSION_MODE}=new")
+    return cleaned
+
+
 class MatlabMcpBackend:
     """MCP client adapter for the official local MATLAB MCP Server."""
 
@@ -35,12 +61,9 @@ class MatlabMcpBackend:
         self.args = list(args)
 
     def _parameters(self) -> StdioServerParameters:
-        args = list(self.args)
-        if not any(item.startswith("--matlab-session-mode") for item in args):
-            args.append("--matlab-session-mode=new")
         return StdioServerParameters(
             command=self.command,
-            args=args,
+            args=_fresh_session_args(self.args),
             env=dict(os.environ),
         )
 

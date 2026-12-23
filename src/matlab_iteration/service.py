@@ -74,7 +74,7 @@ class ProductService:
                 "files": [record.model_dump(mode="json") for record in files],
                 "origin_operation_id": None,
             }
-        )[:16]
+        )[:24]
         project = Project(
             project_id=project_id,
             name=project_name,
@@ -211,7 +211,7 @@ class ProductService:
                         "files": [record.model_dump(mode="json") for record in files],
                         "origin_operation_id": change.operation_id,
                     }
-                )[:16]
+                )[:24]
                 applied = change.model_copy(
                     update={
                         "status": ParameterChangeStatus.APPLIED,
@@ -290,7 +290,7 @@ class ProductService:
                             size=len(output.content),
                         )
                     )
-                evidence_id = "ev-" + canonical_digest({"request_id": key, "revision_id": revision_id})[:16]
+                evidence_id = "ev-" + canonical_digest({"request_id": key, "revision_id": revision_id})[:24]
                 evidence = VerificationEvidence(
                     evidence_id=evidence_id,
                     request_id=key,

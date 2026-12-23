@@ -21,11 +21,17 @@ EXCLUDED_DIRECTORIES = {
     ".hg",
     ".model-iteration",
     ".svn",
+    ".venv",
+    "__pycache__",
     "codegen",
+    "node_modules",
     "slprj",
     "slxcache",
 }
 EXCLUDED_SUFFIXES = (".autosave", ".original")
+MAX_SNAPSHOT_FILES = 10_000
+MAX_SNAPSHOT_FILE_BYTES = 512 * 1024 * 1024
+MAX_SNAPSHOT_TOTAL_BYTES = 4 * 1024 * 1024 * 1024
 
 
 def utcnow() -> datetime:
@@ -33,7 +39,7 @@ def utcnow() -> datetime:
 
 
 def new_id(prefix: str) -> str:
-    return f"{prefix}-{uuid.uuid4().hex[:16]}"
+    return f"{prefix}-{uuid.uuid4().hex[:24]}"
 
 
 def _sha256(data: bytes) -> str:
@@ -90,6 +96,8 @@ class ArtifactStore:
             raise InvalidInput(f"Source is not a directory: {root}")
         normalized_model = _safe_relative_path(model_file.replace("\\", "/"))
         records: list[FileRecord] = []
+        file_count = 0
+        total_bytes = 0
         for current, directory_names, file_names in os.walk(root, followlinks=False):
             current_path = Path(current)
             kept_directories: list[str] = []
@@ -108,8 +116,21 @@ class ArtifactStore:
                     raise InvalidInput(f"Symlink file is not allowed: {candidate}")
                 if name.endswith(EXCLUDED_SUFFIXES):
                     continue
-                data = candidate.read_bytes()
+                file_count += 1
+                if file_count > MAX_SNAPSHOT_FILES:
+                    raise InvalidInput(f"Source contains more than {MAX_SNAPSHOT_FILES} files")
+                size = candidate.stat().st_size
                 relative = candidate.relative_to(root).as_posix()
+                if size > MAX_SNAPSHOT_FILE_BYTES:
+                    raise InvalidInput(f"Source file exceeds {MAX_SNAPSHOT_FILE_BYTES} bytes: {relative}")
+                data = candidate.read_bytes()
+                if len(data) != size:
+                    raise InvalidInput(f"Source file changed while it was read: {relative}")
+                total_bytes += len(data)
+                if total_bytes > MAX_SNAPSHOT_TOTAL_BYTES:
+                    raise InvalidInput(
+                        f"Source exceeds the {MAX_SNAPSHOT_TOTAL_BYTES}-byte snapshot limit"
+                    )
                 _safe_relative_path(relative)
                 records.append(FileRecord(relative_path=relative, sha256=self.put_bytes(data), size=len(data)))
         records.sort(key=lambda item: item.relative_path)

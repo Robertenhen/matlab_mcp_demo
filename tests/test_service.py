@@ -5,6 +5,7 @@ from pathlib import Path
 import anyio
 import pytest
 
+from matlab_iteration import storage
 from matlab_iteration.backend import FakeBackend
 from matlab_iteration.domain import ParameterChangeStatus
 from matlab_iteration.errors import (
@@ -109,6 +110,47 @@ def test_verification_gate_idempotency_promotion_and_rollback(tmp_path: Path) ->
         rollback = await service.rollback(project_id, initial)
         assert rollback.revision_id == initial
         assert service.get_state().projects[project_id].current_revision_id == initial
+
+    anyio.run(run)
+
+
+def test_failed_verification_cannot_promote(tmp_path: Path) -> None:
+    async def run() -> None:
+        service, _, source = make_service(tmp_path)
+        (source / "mini.slx").write_text(
+            "model=mini\nmini/Gain.Gain=2\nverification=bad\n",
+            encoding="utf-8",
+        )
+        created = await service.create_project(source, "mini.slx", "failing")
+        evidence = await service.verify(created.revision.revision_id, "verify-failure")
+
+        assert evidence.passed is False
+        with pytest.raises(VerificationRequired):
+            await service.promote(created.revision.revision_id)
+
+    anyio.run(run)
+
+
+@pytest.mark.parametrize(
+    ("setting", "limit"),
+    (
+        ("MAX_SNAPSHOT_FILES", 0),
+        ("MAX_SNAPSHOT_FILE_BYTES", 1),
+        ("MAX_SNAPSHOT_TOTAL_BYTES", 1),
+    ),
+)
+def test_snapshot_bounds_reject_oversized_input(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    setting: str,
+    limit: int,
+) -> None:
+    monkeypatch.setattr(storage, setting, limit)
+    service, _, source = make_service(tmp_path)
+
+    async def run() -> None:
+        with pytest.raises(InvalidInput):
+            await service.create_project(source, "mini.slx", "too large")
 
     anyio.run(run)
 
