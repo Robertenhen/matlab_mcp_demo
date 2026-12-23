@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "matlab-model-iteration"
+version = "0.1.0"
+description = "Governed, reproducible model iteration over the MATLAB MCP Server"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "mcp==2.4.1",
+    "pydantic==2.14.4",
+]
+
+[project.scripts]
+model-iteration = "matlab_iteration.cli:main"
+model-iteration-mcp = "matlab_iteration.mcp_server:main"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/matlab_iteration"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
