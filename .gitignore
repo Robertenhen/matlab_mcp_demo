@@ -2,7 +2,11 @@
 .pytest_cache/
 __pycache__/
 *.py[cod]
+node_modules/
 .model-iteration/
 .model-iteration-demo/
+.model-iteration-e2e/
 .tools/
 dist/
+frontend/test-results/
+frontend/playwright-report/

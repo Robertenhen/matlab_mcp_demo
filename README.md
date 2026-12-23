@@ -1,6 +1,6 @@
 # MATLAB Model Iteration
 
-MATLAB Model Iteration is a local, governed MCP server for evolving Simulink models through the official MATLAB MCP Server.
+MATLAB Model Iteration is a local model workbench and governed MCP server for evolving Simulink models through the official MATLAB MCP Server.
 
 The first vertical slice is runnable with a deterministic fake backend. It snapshots a model directory into immutable revisions, requires an explicit approval transition before a parameter change, retries failed changes from a clean copy, records verification evidence, promotes only verified revisions, and switches the baseline through rollback.
 
@@ -28,6 +28,43 @@ Run the behavior tests with:
 ```powershell
 uv run pytest
 ```
+
+## Run the local workbench
+
+Start the browser workbench with the deterministic demo backend:
+
+```powershell
+uv run model-iteration-ui --home .\.model-iteration-ui --backend fake
+```
+
+The command serves the built React application and API on `http://127.0.0.1:8765`, then opens the default browser. Use `--no-browser` on a shared or automated terminal. The interface creates projects, inspects models, submits direct parameter changes, runs verification in the background, shows evidence, promotes revisions, and rolls back.
+
+The workbench has no approval pages. A parameter change submitted by the local user is a direct human action and uses the restricted modification path. Changes initiated through the product MCP server keep their separate out-of-band approval gate.
+
+The demo backend uses a synthetic text fixture. It proves the interface and state machine without claiming to run Simulink. The top bar always shows `演示后端` in this mode.
+
+Use the real MATLAB stack with the same executable:
+
+```powershell
+uv run model-iteration-ui `
+  --home D:\work\model-iteration `
+  --backend matlab `
+  --matlab-mcp-server D:\tools\matlab-mcp-server-windows-x64.exe `
+  --matlab-mcp-arg=--extension-file=D:\toolkits\simulink\tools\tools.json
+```
+
+The server always binds `127.0.0.1`. The backend mode is fixed for the life of the process. Verification jobs and their interruption state are persisted separately from the HTTP connection, so a refresh recovers the latest product state.
+
+For frontend development, run the API on port 8765 and Vite on port 5173:
+
+```powershell
+uv run model-iteration-ui --home .\.model-iteration-ui --backend fake --port 8765 --no-browser
+cd frontend
+npm ci
+npm run dev
+```
+
+Build the production assets with `npm run build`. Run the browser workflow test with `npm run test:e2e`; it uses an installed Chrome and starts the production server on port 8771 with an isolated test state directory.
 
 ## Product tools
 
@@ -111,6 +148,7 @@ The MATLAB adapter uses `model_overview` for inspection and `model_check` plus a
 
   The development host has no MATLAB executable. A real `save_system`, update, and `sim` run remains unverified until it runs on an authorized MATLAB and Simulink host.
 - The first slice accepts `.slx` models and one structured parameter change. Model creation, block operations, tests, data dictionaries, and arbitrary MCP tool forwarding are later work.
+- The workbench displays only model facts returned by the backend. The current MATLAB adapter returns overview text, while the fake backend exposes a synthetic parameter table. The UI does not fabricate a Simulink topology graph.
 - A source snapshot accepts at most 10,000 files, 512 MiB per file, and 4 GiB in total. Autosave files, editor backups, dependency caches, and version-control directories are excluded.
 - `model_project_create` snapshots every remaining file under `source_directory`. Keep the model, its scripts, and its data in a dedicated bundle directory. Do not use a repository root that contains credentials or unrelated data.
 - Local CLI approval prevents self-approval through product MCP tools. It is not authenticated human identity. Keep Codex approvals enabled until an OS or remote-identity approval channel exists.

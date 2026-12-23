@@ -114,6 +114,7 @@ class ProductService:
         parameter: str,
         value: str,
         base_revision_id: str | None = None,
+        operation_id: str | None = None,
     ) -> ParameterChange:
         target_text = _clean_text("target", target, 1024)
         parameter_text = _clean_text("parameter", parameter, 128)
@@ -121,7 +122,9 @@ class ProductService:
         if not _PARAMETER.fullmatch(parameter_text):
             raise InvalidInput("parameter must be a MATLAB identifier")
         now = utcnow()
-        operation_id = new_id("op")
+        operation_id = operation_id or new_id("op")
+        if not re.fullmatch(r"op-[0-9a-f]{24}", operation_id):
+            raise InvalidInput("operation_id must be op- followed by 24 lowercase hex characters")
         proposed: ParameterChange | None = None
 
         def mutation(state: AppState) -> None:
@@ -129,6 +132,8 @@ class ProductService:
             project = state.projects.get(project_id)
             if project is None:
                 raise NotFound(f"Project not found: {project_id}")
+            if operation_id in state.changes:
+                raise InvalidInput(f"Operation already exists: {operation_id}")
             base_id = base_revision_id or project.current_revision_id
             if base_id is None:
                 raise InvalidInput("Specify a base revision before the project has a verified baseline")
