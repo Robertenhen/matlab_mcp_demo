@@ -11,6 +11,7 @@ import {
   Download,
   FileCode2,
   FlaskConical,
+  FolderOpen,
   GitBranch,
   Layers3,
   LoaderCircle,
@@ -157,6 +158,23 @@ function CreateProjectDialog({
   const [name, setName] = useState("");
   const [sourceDirectory, setSourceDirectory] = useState("");
   const [modelFile, setModelFile] = useState("");
+  const [choosingDirectory, setChoosingDirectory] = useState(false);
+  const [pickerError, setPickerError] = useState<string | null>(null);
+
+  async function chooseDirectory() {
+    setChoosingDirectory(true);
+    setPickerError(null);
+    try {
+      const selected = await api.selectDirectory();
+      if (selected !== null) {
+        setSourceDirectory(selected);
+      }
+    } catch (caught) {
+      setPickerError(errorText(caught));
+    } finally {
+      setChoosingDirectory(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -196,16 +214,33 @@ function CreateProjectDialog({
               placeholder="例如：速度控制器"
             />
           </label>
-          <label>
+          <div className="field-group">
             <span>模型包目录</span>
-            <input
-              autoComplete="off"
-              required
-              value={sourceDirectory}
-              onChange={(event) => setSourceDirectory(event.target.value)}
-              placeholder="D:\models\speed-controller"
-            />
-          </label>
+            <div className="directory-picker">
+              <input
+                autoComplete="off"
+                required
+                value={sourceDirectory}
+                onChange={(event) => setSourceDirectory(event.target.value)}
+                placeholder="D:\models\speed-controller"
+                data-testid="model-bundle-directory"
+              />
+              <ActionButton
+                tone="secondary"
+                onClick={() => void chooseDirectory()}
+                disabled={busy !== null || choosingDirectory}
+                testId="choose-directory"
+              >
+                {choosingDirectory ? (
+                  <LoaderCircle className="spin" size={16} aria-hidden="true" />
+                ) : (
+                  <FolderOpen size={16} aria-hidden="true" />
+                )}
+                选择目录
+              </ActionButton>
+            </div>
+            {pickerError ? <small className="field-error">{pickerError}</small> : null}
+          </div>
           <label>
             <span>主模型文件</span>
             <input

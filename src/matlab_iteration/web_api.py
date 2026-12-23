@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import mimetypes
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, Response
@@ -51,13 +52,40 @@ class RollbackRequest(ApiModel):
     to_revision_id: str
 
 
-def create_app(workbench: WorkbenchService, static_dir: Path | None = None) -> FastAPI:
+class DirectorySelection(ApiModel):
+    path: str | None
+
+
+def _choose_directory_native() -> str | None:
+    import tkinter
+    from tkinter import filedialog
+
+    root = tkinter.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    try:
+        selected = filedialog.askdirectory(
+            parent=root,
+            title="选择模型包目录",
+            mustexist=True,
+        )
+    finally:
+        root.destroy()
+    return str(Path(selected)) if selected else None
+
+
+def create_app(
+    workbench: WorkbenchService,
+    static_dir: Path | None = None,
+    directory_chooser: Callable[[], str | None] | None = None,
+) -> FastAPI:
     app = FastAPI(
         title="MATLAB Model Iteration Workbench",
         version="0.1.0",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
     )
+    choose_directory = directory_chooser or _choose_directory_native
 
     @app.exception_handler(ProductError)
     async def product_error(_request: object, error: ProductError) -> JSONResponse:
@@ -92,6 +120,10 @@ def create_app(workbench: WorkbenchService, static_dir: Path | None = None) -> F
     @app.post("/api/demo/project")
     async def create_demo_project() -> ProjectCreated:
         return await workbench.create_demo_project()
+
+    @app.post("/api/dialog/directory")
+    def select_directory() -> DirectorySelection:
+        return DirectorySelection(path=choose_directory())
 
     @app.post("/api/revisions/{revision_id}/inspect")
     async def inspect_revision(revision_id: str) -> Inspection:

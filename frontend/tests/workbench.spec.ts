@@ -6,6 +6,18 @@ test("operates the full demo loop without an approval screen", async ({ page }) 
 
   await page.getByTestId("open-create-project").click();
   await expect(page.getByRole("dialog")).toBeVisible();
+  await page.route("**/api/dialog/directory", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ path: "D:\\models\\selected-bundle" }),
+    }),
+  );
+  await page.getByTestId("choose-directory").click();
+  await expect(page.getByTestId("model-bundle-directory")).toHaveValue(
+    "D:\\models\\selected-bundle",
+  );
+  await page.unroute("**/api/dialog/directory");
   await page.getByTestId("create-demo-project").click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.locator("header").getByText("增益控制示例")).toBeVisible();

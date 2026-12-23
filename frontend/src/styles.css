@@ -1108,13 +1108,15 @@ pre {
 }
 
 .change-form label,
-.form-stack label {
+.form-stack label,
+.field-group {
   display: grid;
   gap: 5px;
 }
 
 .change-form label > span,
-.form-stack label > span {
+.form-stack label > span,
+.field-group > span {
   color: #586761;
   font-size: 10px;
   font-weight: 650;
@@ -1467,6 +1469,22 @@ pre {
 
 .form-stack input {
   height: 39px;
+}
+
+.directory-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.directory-picker .button {
+  height: 39px;
+  white-space: nowrap;
+}
+
+.field-error {
+  color: #a43f31;
+  font-size: 10px;
 }
 
 .dialog-actions {

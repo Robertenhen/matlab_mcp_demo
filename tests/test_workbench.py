@@ -244,6 +244,15 @@ def test_static_frontend_serves_spa_without_swallowing_api_404(tmp_path: Path) -
     assert missing_api.status_code == 404
 
 
+def test_native_directory_selection_returns_choice_or_cancellation(tmp_path: Path) -> None:
+    chosen = str(tmp_path)
+    client = TestClient(create_app(make_workbench(tmp_path), directory_chooser=lambda: chosen))
+    assert client.post("/api/dialog/directory").json() == {"path": chosen}
+
+    cancelled = TestClient(create_app(make_workbench(tmp_path), directory_chooser=lambda: None))
+    assert cancelled.post("/api/dialog/directory").json() == {"path": None}
+
+
 def test_demo_project_is_rejected_in_matlab_mode(tmp_path: Path) -> None:
     workbench = WorkbenchService(
         ProductService(tmp_path / "home", FakeBackend()),

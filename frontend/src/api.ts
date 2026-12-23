@@ -134,6 +134,10 @@ const InspectionSchema = z.object({
 
 const PromotionResponseSchema = PromotionSchema;
 
+const DirectorySelectionSchema = z.object({
+  path: z.string().nullable(),
+});
+
 export type Project = z.infer<typeof ProjectSchema>;
 export type Revision = z.infer<typeof RevisionSchema>;
 export type ParameterChange = z.infer<typeof ChangeSchema>;
@@ -189,6 +193,11 @@ export const api = {
   },
   createDemoProject(): Promise<ProjectCreated> {
     return post("/api/demo/project", ProjectCreatedSchema);
+  },
+  selectDirectory(): Promise<string | null> {
+    return post("/api/dialog/directory", DirectorySelectionSchema).then(
+      (selection) => selection.path,
+    );
   },
   inspect(revisionId: string): Promise<Inspection> {
     return post(`/api/revisions/${encodeURIComponent(revisionId)}/inspect`, InspectionSchema);
